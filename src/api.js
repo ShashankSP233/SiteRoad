@@ -337,6 +337,7 @@ async function decorate(e, m) {
     createdByName: m.usr[e.created_by] || '—',
     siteUserName: m.usr[e.site_user_id || e.created_by] || '—',
     evidenceCount: evCount.c,
+    fundRequestNo: e.fund_request_no || '',
     sla,
     overallSla,
     previousDelays,
@@ -446,7 +447,11 @@ router.get('/expenses', async (req, res) => {
   if (req.query.categoryId) { filters.push('e.category_id = ?'); params.push(req.query.categoryId); }
   const extra = filters.length ? ' AND ' + filters.join(' AND ') : '';
   const rows = await db.prepare(
-    `SELECT e.* FROM expenses e WHERE 1=1 ${sc.where} ${extra} ORDER BY e.created_at DESC`
+    `SELECT e.*,
+       (SELECT fr.request_no FROM fund_request_items fri
+        JOIN fund_requests fr ON fr.id=fri.fund_request_id
+        WHERE fri.expense_id=e.id ORDER BY fr.created_at DESC LIMIT 1) AS fund_request_no
+     FROM expenses e WHERE 1=1 ${sc.where} ${extra} ORDER BY e.created_at DESC`
   ).all(...params);
   const expenses = await Promise.all(rows.map(r => decorate(r, m)));
   const queried = expenses.filter(e => e.status === 'Query');
@@ -1170,6 +1175,10 @@ router.get('/reports/expenses.csv', requireRole('accounts_manager', 'admin'), as
   else if (req.query.status === '__unpaid') { f.push("e.status='Approved' AND COALESCE(e.paid,0) = 0"); }
   else if (req.query.status) { f.push('e.status = ?'); params.push(req.query.status); }
   if (req.query.projectId) { f.push('e.project_id = ?'); params.push(req.query.projectId); }
+  if (req.query.frNo) {
+    f.push(`EXISTS (SELECT 1 FROM fund_request_items fri_fr JOIN fund_requests fr_fr ON fr_fr.id=fri_fr.fund_request_id WHERE fri_fr.expense_id=e.id AND LOWER(fr_fr.request_no) LIKE ?)`);
+    params.push('%' + String(req.query.frNo).trim().toLowerCase() + '%');
+  }
   const extra = f.length ? ' AND ' + f.join(' AND ') : '';
   const rows = await db.prepare(`SELECT e.*, ab.gross_amount, ab.gst_amount,
       (SELECT fr.request_no FROM fund_request_items fri JOIN fund_requests fr ON fr.id=fri.fund_request_id

@@ -919,6 +919,7 @@ Views.downloadVouchers = async function () {
     <div class="card card-pad" style="margin-bottom:16px">
       <div class="toolbar">
         <input id="dv-q" placeholder="Search voucher / details…" oninput="Views._filterDownloadVouchers()">
+        <input id="dv-fr" placeholder="Filter by FR number…" oninput="Views._filterDownloadVouchers()">
         <select id="dv-project" onchange="Views._filterDownloadVouchers()"><option value="">All projects</option>${projectOptions}</select>
         <select id="dv-status" onchange="Views._filterDownloadVouchers()"><option value="">All completed statuses</option>${statusOptions}</select>
         <input id="dv-from" type="date" title="From date" onchange="Views._filterDownloadVouchers()">
@@ -942,6 +943,7 @@ Views._filterDownloadVouchers = function () {
   let rows = Views._downloadVouchers || [];
   const q = ($("#dv-q")?.value || "").trim().toLowerCase();
   const project = $("#dv-project")?.value || "";
+  const fundRequest = $("#dv-fr")?.value.trim().toLowerCase() || "";
   const status = $("#dv-status")?.value || "";
   const from = $("#dv-from")?.value || "";
   const to = $("#dv-to")?.value || "";
@@ -954,6 +956,7 @@ Views._filterDownloadVouchers = function () {
     );
   }
   if (project) rows = rows.filter((e) => String(e.project_id) === project);
+  if (fundRequest) rows = rows.filter((e) => String(e.fundRequestNo || "").toLowerCase().includes(fundRequest));
   if (status) rows = rows.filter((e) => e.status === status);
   if (from) rows = rows.filter((e) => String(e.date || "") >= from);
   if (to) rows = rows.filter((e) => String(e.date || "") <= to);
@@ -3651,6 +3654,7 @@ Views.reports = async function () {
     <div class="frow three" style="margin-top:6px">
       <div class="field"><label>From</label><input type="date" id="rp-from"></div>
       <div class="field"><label>To</label><input type="date" id="rp-to"></div>
+      <div class="field"><label>Fund Request (FR)</label><input id="rp-fr" placeholder="Enter FR number"></div>
       <div class="field"><label>Status</label><select id="rp-status"><option value="">All</option>${Object.keys(
         PILL,
       )
@@ -3690,6 +3694,8 @@ Views._csv = function () {
   });
   const p = $("#rp-prj").value;
   if (p) q.set("projectId", p);
+  const fr = $("#rp-fr").value;
+  if (fr) q.set("frNo", fr);
   const a = document.createElement("a");
   a.href = "/api/reports/expenses.csv?" + q.toString();
   a.click();
