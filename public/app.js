@@ -254,7 +254,7 @@ const can = {
   audit: () => S.user.role === "admin",
   addFunds: () => false,
   payments: () => ["accounts_manager", "admin"].includes(S.user.role),
-  downloadVouchers: () => ["accounts_manager", "admin"].includes(S.user.role),
+  downloadVouchers: () => ["senior_accountant","accounts_manager", "admin"].includes(S.user.role),
 
   // New Fund Request workflow
   allFundRequests: () =>
@@ -273,7 +273,7 @@ const can = {
       "accounts_manager",
       "admin",
     ].includes(S.user.role),
-  reports: () => ["accounts_manager", "admin"].includes(S.user.role),
+  reports: () => ["senior_accountant","accounts_manager", "admin"].includes(S.user.role),
   reviewTab: () =>
     can.review() &&
     (S.user.role !== "general_manager" ||
@@ -476,6 +476,7 @@ async function go(pg) {
             "allFundRequests",
             "funds",
             "fundRequests",
+            "exports",
           ];
     if (!allowedPages.includes(pg)) pg = "review";
   }

@@ -1160,7 +1160,7 @@ router.post('/masters/projects/:id/workflow', requireRole('admin'), async (req, 
 });
 
 // ================================================================ REPORTS (CSV)
-router.get('/reports/expenses.csv', requireRole('accounts_manager', 'admin'), async (req, res) => {
+router.get('/reports/expenses.csv', requireRole('senior_accountant', 'accounts_manager', 'admin'), async (req, res) => {
   const m = await nameMaps();
   const sc = scopeClause(req.user, 'e');
   const params = [...sc.params];
@@ -1277,7 +1277,7 @@ router.post('/payments/download', requireRole('accounts_manager', 'admin'), asyn
 });
 
 // Download selected vouchers that have completed the approval workflow.
-router.post('/vouchers/download', requireRole('accounts_manager', 'admin'), async (req, res) => {
+router.post('/vouchers/download', requireRole('senior_accountant', 'accounts_manager', 'admin'), async (req, res) => {
   const ids = Array.isArray(req.body.ids)
     ? [...new Set(req.body.ids.map(String).filter(Boolean))]
     : [];
