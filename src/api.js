@@ -702,6 +702,24 @@ router.patch('/expenses/:id', async (req, res) => {
   res.json({ ok: true });
 });
 
+router.patch('/expenses/:id/category', async (req, res) => {
+  const e = await db.prepare('SELECT * FROM expenses WHERE id=?').get(req.params.id);
+  if (!e) return res.status(404).json({ error: 'Not found' });
+  const allowed = ['senior_accountant', 'accounts_manager', 'admin'].includes(req.user.role);
+  if (!allowed) return res.status(403).json({ error: 'Only Senior Accountants, Accounts Managers, and Admins can edit the voucher category' });
+  const categoryId = req.body && req.body.categoryId != null ? String(req.body.categoryId).trim() : '';
+  if (!categoryId) return res.status(400).json({ error: 'Category is required' });
+  const category = await db.prepare('SELECT id FROM categories WHERE id=? AND active=1').get(categoryId);
+  if (!category) return res.status(404).json({ error: 'Category not found' });
+  const cats = await nameMaps();
+  const previousCategoryName = cats.cat[e.category_id] || '—';
+  const nextCategoryName = cats.cat[categoryId] || '—';
+  await db.prepare('UPDATE expenses SET category_id=?, updated_at=? WHERE id=?').run(categoryId, now(), e.id);
+  await addHistory(e.id, req.user.id, 'Edited category', `${previousCategoryName} → ${nextCategoryName}`);
+  await logAudit(req.user, 'Edited expense category', 'expense', e.voucher_no, `${previousCategoryName} → ${nextCategoryName}`);
+  res.json({ ok: true });
+});
+
 // ---- sequential review ladder (server-enforced order) ----
 const FLOW = {
   project_check: { from: 'Submitted',        to: 'Checked',             projectChecker: true,       workflow: 'site_checker', key: 'project_check', label: 'Checked by Site Checker' },

@@ -4373,7 +4373,38 @@ const Detail = {
       a.push(
         `<button class="btn btn-ghost btn-sm" onclick="ExpenseForm._editNote()">✎ Edit on web</button>`,
       );
+    if (["senior_accountant", "accounts_manager", "admin"].includes(r))
+      a.push(
+        `<button class="btn btn-ghost btn-sm" onclick="Detail.editCategory('${e.id}', '${e.category_id || ""}')">✎ Edit category</button>`,
+      );
     return a;
+  },
+  editCategory(id, currentCategoryId) {
+    const options = (S.categories || [])
+      .map(
+        (c) =>
+          `<option value="${esc(c.id)}" ${c.id === currentCategoryId ? "selected" : ""}>${esc(c.name)}</option>`,
+      )
+      .join("");
+    Modal.open(
+      `<div class="modal-head"><h3>Edit Category</h3><button class="x" onclick="Modal.close()">×</button></div><div class="modal-body"><div class="field full"><label>Category *</label><select id="dc-cat">${options}</select></div></div><div class="modal-foot"><button class="btn btn-ghost" onclick="Modal.close()">Cancel</button><button class="btn btn-primary" onclick="Detail.saveCategory('${id}')">Save</button></div>`,
+    );
+  },
+  async saveCategory(id) {
+    const categoryId = $("#dc-cat")?.value;
+    if (!categoryId) {
+      toast("Select a category", "err");
+      return;
+    }
+    try {
+      await api("PATCH", `/expenses/${id}/category`, { categoryId });
+      toast("Category updated", "ok");
+      Modal.close();
+      await buildNav();
+      go(S.page);
+    } catch (e) {
+      toast(e.message, "err");
+    }
   },
   async advance(id, step, reason) {
     try {
