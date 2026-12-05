@@ -3603,6 +3603,15 @@ Views.funds = async function () {
       )
       .join("") ||
     '<tr><td colspan="5"><div class="empty">No confirmed Site Accounts balances yet.</div></td></tr>';
+  const projectRows =
+    (d.projectBalances || [])
+      .map(
+        (p) => `
+    <tr><td><b>${esc(p.projectCode)}</b> · ${esc(p.projectName)}</td><td class="num mono">${money(p.received)}</td><td class="num mono">${money(p.spent)}</td><td class="num mono">${money(p.approved)}</td><td class="num mono ${p.balance >= 0 ? "bal-pos" : "bal-neg"}">${money(p.balance)}</td></tr>
+  `,
+      )
+      .join("") ||
+    '<tr><td colspan="5"><div class="empty">No project balances available.</div></td></tr>';
   const fundRows =
     (d.funds || [])
       .map(
@@ -3619,6 +3628,13 @@ Views.funds = async function () {
       <div class="card-pad" style="border-bottom:1px solid var(--line)"><h3>Balances by Site Accounts User</h3><div class="csub" style="margin:0">Usable balance is confirmed receipts minus approved vouchers.</div></div>
       <div class="table-wrap"><table><thead><tr><th>Site Accounts User</th><th class="num">Received</th><th class="num">Spent</th><th class="num">Approved</th><th class="num">Usable Balance</th></tr></thead><tbody>${siteRows}</tbody></table></div>
     </div>`;
+  const projectBalanceTable = ownAccount
+    ? ""
+    : `
+    <div class="card" style="margin-bottom:18px">
+      <div class="card-pad" style="border-bottom:1px solid var(--line)"><h3>Balances by Project</h3><div class="csub" style="margin:0">Project allocations, expenses, approved vouchers, and usable balance.</div></div>
+      <div class="table-wrap"><table><thead><tr><th>Project</th><th class="num">Received</th><th class="num">Spent</th><th class="num">Approved</th><th class="num">Usable Balance</th></tr></thead><tbody>${projectRows}</tbody></table></div>
+    </div>`;
   $("#content").innerHTML = `
     <div class="grid stat-row" style="margin-bottom:18px">
       <div class="stat green"><div class="lab">Funds Received</div><div class="val">${money(t.received)}</div><div class="sub2">confirmed receipts${ownAccount ? " for your account" : " across Site Accounts users"}</div></div>
@@ -3626,6 +3642,7 @@ Views.funds = async function () {
       <div class="stat blue"><div class="lab">Usable Balance</div><div class="val" style="color:${t.balance >= 0 ? "var(--green)" : "var(--red)"}">${money(t.balance)}</div><div class="sub2">confirmed receipts less approved vouchers</div></div>
     </div>
     ${balanceTable}
+    ${projectBalanceTable}
     <div class="card"><div class="card-pad" style="border-bottom:1px solid var(--line)"><h3>Confirmed Fund Receipts</h3></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Project</th><th>Credited To</th><th class="num">Amount</th><th>Confirmed By</th><th>Note</th></tr></thead><tbody>${fundRows}</tbody></table></div></div>`;
 };
 
