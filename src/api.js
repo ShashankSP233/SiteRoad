@@ -973,8 +973,39 @@ router.get('/funds', async (req, res) => {
     const approved = approvedByUser[u.id] || 0;
     return { userId: u.id, userName: u.name, received, spent, approved, balance: received - approved };
   });
+  const projects = projFilter.length
+    ? await db.prepare(`SELECT id,code,name FROM projects WHERE active=1 AND id IN (${inq}) ORDER BY code`).all(...projFilter)
+    : [];
+  const projectReceivedRows = await db.prepare(`
+    SELECT project_id, COALESCE(SUM(amount),0) amount
+    FROM funds
+    WHERE kind='allocation' AND to_user IS NOT NULL AND project_id IN (${inq})
+    GROUP BY project_id
+  `).all(...projFilter);
+  const projectSpentRows = await db.prepare(`
+    SELECT project_id, COALESCE(SUM(amount),0) amount
+    FROM expenses
+    WHERE status NOT IN ('Rejected','Draft') AND project_id IN (${inq})
+    GROUP BY project_id
+  `).all(...projFilter);
+  const projectApprovedRows = await db.prepare(`
+    SELECT project_id, COALESCE(SUM(amount),0) amount
+    FROM expenses
+    WHERE status IN ('Approved','Payment Approved','Paid') AND project_id IN (${inq})
+    GROUP BY project_id
+  `).all(...projFilter);
+  const projectAmountMap = rows => Object.fromEntries(rows.map(r => [r.project_id, toRupees(r.amount)]));
+  const projectReceived = projectAmountMap(projectReceivedRows);
+  const projectSpent = projectAmountMap(projectSpentRows);
+  const projectApproved = projectAmountMap(projectApprovedRows);
+  const projectBalances = projects.map(p => {
+    const received = projectReceived[p.id] || 0;
+    const spent = projectSpent[p.id] || 0;
+    const approved = projectApproved[p.id] || 0;
+    return { projectId: p.id, projectCode: p.code, projectName: p.name, received, spent, approved, balance: received - approved };
+  });
   const funds = await db.prepare(`SELECT * FROM funds WHERE kind='allocation' AND to_user IS NOT NULL AND project_id IN (${inq}) ORDER BY created_at DESC`).all(...projFilter);
-  res.json({ role, totals: siteBalances.reduce((t, b) => ({ received: t.received + b.received, spent: t.spent + b.spent, approved: t.approved + b.approved, balance: t.balance + b.balance }), { received: 0, spent: 0, approved: 0, balance: 0 }), siteBalances, funds: funds.map(f => ({ ...f, amount: toRupees(f.amount), projectCode: (m.proj[f.project_id] || {}).code, addedByName: m.usr[f.added_by], toUserName: m.usr[f.to_user] || null })) });
+  res.json({ role, totals: siteBalances.reduce((t, b) => ({ received: t.received + b.received, spent: t.spent + b.spent, approved: t.approved + b.approved, balance: t.balance + b.balance }), { received: 0, spent: 0, approved: 0, balance: 0 }), siteBalances, projectBalances, funds: funds.map(f => ({ ...f, amount: toRupees(f.amount), projectCode: (m.proj[f.project_id] || {}).code, addedByName: m.usr[f.added_by], toUserName: m.usr[f.to_user] || null })) });
 });
 
 // ================================================================ USERS & ACCESS (admin)
