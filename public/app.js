@@ -274,10 +274,7 @@ const can = {
       "admin",
     ].includes(S.user.role),
   reports: () => ["senior_accountant","accounts_manager", "admin"].includes(S.user.role),
-  reviewTab: () =>
-    can.review() &&
-    (S.user.role !== "general_manager" ||
-      (S.user.projectCheckerIds || []).length > 0),
+  reviewTab: () => can.review(),
   reviewOnly: () =>
     ["project_director", "senior_accountant"].includes(S.user.role),
 };
@@ -298,8 +295,8 @@ function pendingForMe(list) {
   if (r === "project_director")
     return [
       ...projectCheckerItems,
-      ...list.filter((e) => firstReviewer(e) === 'site_checker'
-        ? atStage(e, ["Checked"])
+      ...list.filter((e) => ['site_checker', 'legacy'].includes(firstReviewer(e))
+        ? atStage(e, ["Checked", "GM Reviewed"])
         : atStage(e, ["GM Reviewed"])),
     ];
   if (r === "senior_accountant")
